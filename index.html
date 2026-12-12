@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Happy Birthday, Keeshia</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Lora:ital,wght@0,400;1,400&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent !important; outline: none !important; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #020005; color: #fff; font-family: 'Lora', serif; touch-action: none; }
+  
+  /* Video Background */
+  #bg-video { position: fixed; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; opacity: 0.25; pointer-events: none; }
+  #bg-overlay { position: fixed; inset: 0; background: radial-gradient(circle, transparent 0%, #020005 100%); z-index: 1; pointer-events: none; }
+
+  /* Progress Bar */
+  #progress-container { position: fixed; top: 0; left: 0; width: 100%; height: 4px; z-index: 50; background: rgba(255,255,255,0.1); }
+  #progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #ffd36e, #ff8fb1); transition: width 0.8s cubic-bezier(0.2, 0.9, 0.3, 1); box-shadow: 0 0 15px #ff8fb1; }
+
+  /* UI Container */
+  #game-container { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+  
+  .screen { display: none; width: 100%; max-width: 500px; flex-direction: column; align-items: center; text-align: center; animation: fadeIn 0.8s ease forwards; }
+  .screen.active { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+  h2 { font-family: 'Playfair Display', serif; font-size: clamp(20px, 6vw, 28px); font-style: italic; color: #ffd36e; text-shadow: 0 0 20px rgba(255, 211, 110, 0.4); margin-bottom: 10px; }
+  p.instruction { font-family: 'Cinzel', serif; font-size: clamp(11px, 3vw, 13px); letter-spacing: 0.15em; text-transform: uppercase; color: rgba(255,255,255,0.6); margin-bottom: 30px; }
+
+  /* --- GAME 1: CONSTELLATION --- */
+  #constellation-area { width: 300px; height: 300px; position: relative; background: radial-gradient(circle, rgba(255,211,110,0.05) 0%, rgba(255,255,255,0.01) 70%); border-radius: 50%; border: 1px dashed rgba(255,211,110,0.22); touch-action: none; box-shadow: inset 0 0 40px rgba(0,0,0,0.6); }
+  .star-node { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; background: radial-gradient(circle, #fff 15%, #ffd36e 60%, transparent 100%); border-radius: 50%; box-shadow: 0 0 20px #ffd36e; cursor: pointer; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s; z-index: 3; animation: starPulse 2.4s ease-in-out infinite; }
+  .star-node::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 1px solid rgba(255,211,110,0.3); opacity: 0.6; }
+  .star-node.connected { transform: scale(1.25); background: radial-gradient(circle, #fff 20%, #ff8fb1 65%, transparent 100%); box-shadow: 0 0 30px #ff8fb1, 0 0 50px rgba(255,143,177,0.4); animation: none; }
+  @keyframes starPulse { 0%, 100% { transform: scale(0.95); } 50% { transform: scale(1.08); } }
+  canvas#connect-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+
+  /* --- GAME 2: MEMORY --- */
+  .memory-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: 100%; max-width: 310px; }
+  .card { aspect-ratio: 3/4; perspective: 1000px; cursor: pointer; transition: transform 0.2s; }
+  .card:active { transform: scale(0.96); }
+  .card-inner { width: 100%; height: 100%; transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1); transform-style: preserve-3d; position: relative; }
+  .card.flipped .card-inner { transform: rotateY(180deg); }
+  .card.matched .card-front { box-shadow: 0 0 25px rgba(255, 211, 110, 0.7); border: 1px solid #fff; }
+  .card-front, .card-back { width: 100%; height: 100%; position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 32px; }
+  .card-back { background: linear-gradient(145deg, #1b0c29, #2e1238); border: 1px solid rgba(255,211,110,0.3); box-shadow: 0 8px 20px rgba(0,0,0,0.5); color: rgba(255,211,110,0.35); }
+  .card-front { background: linear-gradient(135deg, #ffd36e, #ff8fb1); transform: rotateY(180deg); color: #1a0b25; box-shadow: 0 8px 20px rgba(255,143,177,0.3); }
+
+  /* --- GAME 3: SIMON SAYS --- */
+  .simon-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: 250px; height: 250px; }
+  .simon-btn { border-radius: 20px; opacity: 0.35; transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease; cursor: pointer; border: 1px solid rgba(255,255,255,0.2); }
+  .simon-btn.lit { opacity: 1; box-shadow: 0 0 35px currentColor, inset 0 0 15px #fff; transform: scale(1.06); }
+
+  /* --- GAME 4: UNSCRAMBLE --- */
+  .letters-container { display: flex; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; justify-content: center; }
+  .letter-btn { width: 54px; height: 64px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,211,110,0.35); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-family: 'Cinzel', serif; color: #fff; cursor: pointer; transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); box-shadow: 0 6px 15px rgba(0,0,0,0.3); }
+  .letter-btn:active { transform: scale(0.92); }
+  .letter-btn.used { opacity: 0.18; transform: scale(0.9); pointer-events: none; }
+  .input-box { display: flex; gap: 12px; margin-bottom: 28px; }
+  .input-slot { width: 46px; height: 54px; border-bottom: 2px solid #ffd36e; background: rgba(255,211,110,0.05); border-radius: 6px 6px 0 0; display: flex; align-items: center; justify-content: center; font-size: 24px; font-family: 'Cinzel', serif; color: #ffd36e; cursor: pointer; transition: all 0.2s; }
+  .input-box.shake { animation: shakeAnim 0.4s ease; }
+  @keyframes shakeAnim { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+
+  /* --- GAME 5: STARFALL --- */
+  #starfall-area { width: 100%; height: 340px; position: relative; overflow: hidden; border: 1px solid rgba(255,211,110,0.2); border-radius: 18px; background: radial-gradient(circle at 50% 0%, rgba(255,211,110,0.08), rgba(0,0,0,0.45)); box-shadow: inset 0 0 30px rgba(0,0,0,0.6); }
+  .falling-star { position: absolute; width: 46px; height: 46px; background: radial-gradient(circle, #fff 20%, #ffd36e 65%, transparent 100%); border-radius: 50%; box-shadow: 0 0 22px #ffd36e; cursor: pointer; will-change: transform; transition: transform 0.1s; }
+  .falling-star::after { content: '✦'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 18px; }
+  .star-burst { position: absolute; width: 50px; height: 50px; border-radius: 50%; border: 2px solid #ffd36e; pointer-events: none; animation: burstOut 0.45s ease-out forwards; }
+  @keyframes burstOut { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+
+  /* --- GAME 6: SLIDER --- */
+  .slider-container { width: 100%; max-width: 300px; height: 48px; position: relative; margin-top: 20px; touch-action: none; }
+  .slider-track { width: 100%; height: 8px; background: rgba(255,255,255,0.15); position: absolute; top: 20px; border-radius: 4px; }
+  .slider-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ffd36e, #ff8fb1); box-shadow: 0 0 12px #ffd36e; border-radius: 4px; }
+  .slider-handle { width: 36px; height: 36px; background: radial-gradient(circle, #fff, #ffd36e); border-radius: 50%; position: absolute; top: 6px; left: 0%; transform: translateX(-50%); cursor: grab; box-shadow: 0 0 18px #ffd36e; z-index: 4; transition: transform 0.15s; }
+  .slider-handle:active { transform: translateX(-50%) scale(1.15); }
+  .target-zone { position: absolute; top: -10px; height: 28px; width: 42px; left: 72%; transform: translateX(-50%); background: rgba(255, 143, 177, 0.28); border: 1.5px solid #ff8fb1; border-radius: 8px; box-shadow: 0 0 15px rgba(255,143,177,0.35); }
+
+  /* --- GAME 7: ODD ONE OUT --- */
+  .odd-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; width: 100%; max-width: 330px; }
+  .odd-item { aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff 15%, #ffd36e 70%, transparent 100%); box-shadow: 0 0 15px rgba(255,211,110,0.7); cursor: pointer; transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .odd-item:active { transform: scale(0.88); }
+  .odd-item.dim { background: radial-gradient(circle, #ffe4e1 15%, #ff8fb1 70%, transparent 100%); box-shadow: 0 0 14px rgba(255,143,177,0.65); opacity: 0.85; }
+
+  /* --- GAME 8: CHARGE --- */
+  .charge-btn { width: 130px; height: 130px; border-radius: 50%; border: 2px solid #ffd36e; display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; overflow: hidden; margin-top: 20px; touch-action: none; box-shadow: 0 0 25px rgba(255,211,110,0.2); transition: transform 0.2s, box-shadow 0.2s; }
+  .charge-btn.holding { transform: scale(1.06); box-shadow: 0 0 40px rgba(255,211,110,0.55); }
+  .charge-fill { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: linear-gradient(0deg, rgba(255,211,110,0.55), rgba(255,143,177,0.45)); }
+  .charge-text { z-index: 2; font-family: 'Cinzel', serif; font-size: 14px; letter-spacing: 0.15em; pointer-events: none; text-shadow: 0 2px 6px rgba(0,0,0,0.6); }
+
+  /* --- GAME 9: MAZE --- */
+  .maze-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 270px; height: 270px; }
+  .maze-tile { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; cursor: pointer; transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); display: flex; align-items: center; justify-content: center; font-size: 18px; color: rgba(255,255,255,0.3); }
+  .maze-tile:active { transform: scale(0.94); }
+  .maze-tile.safe { background: rgba(255, 211, 110, 0.5); border-color: #ffd36e; box-shadow: 0 0 18px rgba(255,211,110,0.5); color: #fff; }
+  .maze-tile.goal { border: 1.5px dashed rgba(255,143,177,0.6); color: #ff8fb1; }
+  .maze-tile.dead { background: rgba(255, 77, 77, 0.55); border-color: #ff4d4d; box-shadow: 0 0 18px #ff4d4d; }
+
+  /* --- GAME 10: BEACON --- */
+  #beacon-area { width: 280px; height: 280px; border-radius: 50%; border: 2px dashed rgba(255,211,110,0.22); position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle, rgba(255,211,110,0.06) 0%, rgba(0,0,0,0.45) 80%); touch-action: none; box-shadow: inset 0 0 30px rgba(0,0,0,0.7); }
+  .beacon-target { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle, #fff 20%, #ffd36e 65%, transparent 100%); box-shadow: 0 0 35px #ffd36e; pointer-events: none; animation: starPulse 2s infinite; }
+  .beacon-player { position: absolute; width: 26px; height: 26px; background: radial-gradient(circle, #fff 25%, #8be9fd 75%); border-radius: 50%; box-shadow: 0 0 20px #8be9fd; transform: translate(-50%, -50%); cursor: grab; z-index: 5; will-change: left, top; }
+  .beacon-enemy { position: absolute; width: 28px; height: 28px; background: radial-gradient(circle, #ffb3b3 15%, #ff4d4d 75%); border-radius: 50%; box-shadow: 0 0 20px #ff4d4d; transform: translate(-50%, -50%); pointer-events: none; will-change: left, top; }
+
+  /* --- THE FINAL LONG LETTER --- */
+  #letterOverlay { position: fixed; inset: 0; background: rgba(2,0,5,0.95); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); display: flex; align-items: center; justify-content: center; padding: 15px; opacity: 0; pointer-events: none; transition: opacity 1.8s; z-index: 100; touch-action: auto; }
+  #letterOverlay.show { opacity: 1; pointer-events: auto; }
+  
+  .letter-box { 
+    background: linear-gradient(135deg, #fdfbf7, #efe6d5); color: #1a1014; 
+    padding: 36px 26px; border-radius: 6px; max-width: 600px; width: 100%; 
+    max-height: 85vh; overflow-y: scroll;
+    box-shadow: 0 30px 100px rgba(0,0,0,0.9); 
+    transform: translateY(30px); transition: transform 1.8s cubic-bezier(0.2,0.9,0.3,1.1); 
+    position: relative; -webkit-overflow-scrolling: touch; touch-action: pan-y;
+    user-select: text; -webkit-user-select: text;
+  }
+  .letter-box::-webkit-scrollbar { width: 8px; }
+  .letter-box::-webkit-scrollbar-thumb { background: #c0a07a; border-radius: 4px; }
+  
+  #letterOverlay.show .letter-box { transform: translateY(0); }
+  
+  .letter-box h2 { font-family: 'Playfair Display', serif; color: #6b2c3e; text-align: left; margin-bottom: 12px; border-bottom: 2px solid rgba(107,44,62,0.2); padding-bottom: 12px; font-size: clamp(22px, 6vw, 28px); text-shadow: none; }
+  .letter-box p { font-size: clamp(15px, 4vw, 17px); line-height: 1.9; margin-bottom: 20px; color: #2b1b22; text-align: left; text-indent: 20px; }
+  .letter-box p:first-of-type { text-indent: 0; font-weight: 600; }
+  
+  .scroll-hint {
+    display: block; text-align: center; font-family: 'Cinzel', serif; font-size: 11px; 
+    color: #8a5a44; margin: 10px 0 22px 0; letter-spacing: 0.2em; text-transform: uppercase;
+    animation: bounce 2s infinite;
+  }
+  @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+
+  /* --- STAGE TRANSITION OVERLAY --- */
+  #stage-transition {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(2, 0, 5, 0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+  }
+  #stage-transition.active { opacity: 1; pointer-events: auto; }
+  .loader-ring {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 2px solid rgba(255, 211, 110, 0.15);
+    border-top-color: #ffd36e; border-right-color: #ff8fb1;
+    animation: spinLoader 0.9s linear infinite; margin-bottom: 16px;
+    box-shadow: 0 0 20px rgba(255, 211, 110, 0.25);
+  }
+  @keyframes spinLoader { to { transform: rotate(360deg); } }
+  .transition-title {
+    font-family: 'Playfair Display', serif; font-style: italic; font-size: 22px;
+    color: #ffd36e; text-shadow: 0 0 15px rgba(255, 211, 110, 0.4); margin-bottom: 6px;
+  }
+  .transition-sub {
+    font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 0.25em;
+    text-transform: uppercase; color: rgba(255, 255, 255, 0.65);
+  }
+</style>
+</head>
+<body>
+
+<!-- VIDEO BACKGROUND -->
+<video id="bg-video" autoplay loop muted playsinline>
+  <source src="panata.mp4" type="video/mp4">
+</video>
+<div id="bg-overlay"></div>
+
+<!-- LETTER AUDIO (PLAYS WHEN LETTER OPENS) -->
+<audio id="letter-audio" loop preload="auto">
+  <source src="panata.mp3" type="audio/mpeg">
+</audio>
+
+<div id="progress-container"><div id="progress-bar"></div></div>
+
+<!-- SMOOTH TRANSITION / LOADING SCREEN BETWEEN GAMES -->
+<div id="stage-transition">
+  <div class="loader-ring"></div>
+  <div class="transition-title" id="transition-title">Starlight aligned</div>
+  <div class="transition-sub" id="transition-sub">Next memory loading...</div>
+</div>
+
+<div id="game-container">
+
+  <!-- GAME 1 -->
+  <div class="screen active" id="stage-1">
+    <h2>Connect the stars.</h2>
+    <p class="instruction">Trace through all 5 stars.</p>
+    <div id="constellation-area">
+      <canvas id="connect-canvas"></canvas>
+      <div class="star-node" style="top:20%; left:50%"></div>
+      <div class="star-node" style="top:50%; left:20%"></div>
+      <div class="star-node" style="top:80%; left:80%"></div>
+      <div class="star-node" style="top:80%; left:30%"></div>
+      <div class="star-node" style="top:40%; left:80%"></div>
+    </div>
+  </div>
+
+  <!-- GAME 2 -->
+  <div class="screen" id="stage-2">
+    <h2>Match the pairs.</h2>
+    <p class="instruction">Find the hidden symbols.</p>
+    <div class="memory-grid" id="memory-grid"></div>
+  </div>
+
+  <!-- GAME 3 -->
+  <div class="screen" id="stage-3">
+    <h2>Follow the light.</h2>
+    <p class="instruction" id="simon-status">Watch carefully...</p>
+    <div class="simon-grid" id="simon-grid">
+      <div class="simon-btn" style="background:#ffd36e; color:#ffd36e;" data-id="0"></div>
+      <div class="simon-btn" style="background:#ff8fb1; color:#ff8fb1;" data-id="1"></div>
+      <div class="simon-btn" style="background:#8be9fd; color:#8be9fd;" data-id="2"></div>
+      <div class="simon-btn" style="background:#b39dff; color:#b39dff;" data-id="3"></div>
+    </div>
+  </div>
+
+  <!-- GAME 4 -->
+  <div class="screen" id="stage-4">
+    <h2>Unscramble the word.</h2>
+    <p class="instruction">How you make me feel (tap slot to undo).</p>
+    <div class="input-box" id="input-box">
+      <div class="input-slot"></div><div class="input-slot"></div><div class="input-slot"></div><div class="input-slot"></div>
+    </div>
+    <div class="letters-container" id="scramble-letters"></div>
+  </div>
+
+  <!-- GAME 5 -->
+  <div class="screen" id="stage-5">
+    <h2>Catch the light.</h2>
+    <p class="instruction">Tap 5 falling stars (<span id="star-count">0</span>/5).</p>
+    <div id="starfall-area"></div>
+  </div>
+
+  <!-- GAME 6 -->
+  <div class="screen" id="stage-6">
+    <h2>Align our paths.</h2>
+    <p class="instruction">Slide into the glowing zone.</p>
+    <div class="slider-container" id="slider-container">
+      <div class="slider-track">
+        <div class="target-zone"></div>
+        <div class="slider-fill" id="slider-fill"></div>
+      </div>
+      <div class="slider-handle" id="slider-handle"></div>
+    </div>
+  </div>
+
+  <!-- GAME 7 -->
+  <div class="screen" id="stage-7">
+    <h2>Find the hidden star.</h2>
+    <p class="instruction">One shines with a warmer glow.</p>
+    <div class="odd-grid" id="odd-grid"></div>
+  </div>
+
+  <!-- GAME 8 -->
+  <div class="screen" id="stage-8">
+    <h2>Hold on.</h2>
+    <p class="instruction">Press and hold until full.</p>
+    <div class="charge-btn" id="charge-btn">
+      <div class="charge-fill" id="charge-fill"></div>
+      <div class="charge-text" id="charge-text">HOLD</div>
+    </div>
+  </div>
+
+  <!-- GAME 9 -->
+  <div class="screen" id="stage-9">
+    <h2>Walk the path.</h2>
+    <p class="instruction">Step from ✦ to ♥ (adjacent tiles only).</p>
+    <div class="maze-grid" id="maze-grid"></div>
+  </div>
+
+  <!-- GAME 10 -->
+  <div class="screen" id="stage-10">
+    <h2>Find the center.</h2>
+    <p class="instruction">Guide the blue orb to the gold star.<br>Avoid the red orbs.</p>
+    <div id="beacon-area">
+      <div class="beacon-target"></div>
+      <div class="beacon-player" id="beacon-player"></div>
+      <div class="beacon-enemy" id="enemy-1"></div>
+      <div class="beacon-enemy" id="enemy-2"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- THE FINAL MESSAGE (COMPLETE) -->
+<div id="letterOverlay">
+  <div class="letter-box" id="letter-box">
+    <h2>Happy Birthday, Keeshia!</h2>
+    <div class="scroll-hint">Scroll down to read the full letter ↓</div>
+    
+    <p>Today is a day I have been looking forward to for a long time, because it finally gives me a real excuse to sit down and tell you just how much your friendship means to me. Most of the time, our days move so fast that we just roll with whatever is happening, catching up whenever we both have free time while dealing with school, family, and everything else on our plates. Because we are constantly caught up in our own routines, it is super easy to leave the most important things unsaid and just assume the other person already knows how much they are appreciated. Well, today I do not want to leave a single thing up to assumption, so I am putting all of it into words for you to read whenever you have a quiet moment to yourself. You deserve to have your birthday celebrated in a way that reminds you of the genuine, positive impact you have on the people around you, especially on me. Even on the days when we are doing our own things and not talking, knowing you are part of my life is something I never take lightly. From the moment we actually started talking, you brought a kind of calm, understanding, and steady energy that is honestly rare to find anywhere. It is not every day you come across someone who listens without immediately judging or trying to rush the conversation along, and you do that so effortlessly. Today is completely about you, your growth, your happiness, and everything you have pushed through just to reach this exact moment. So before your notifications get flooded with short "HBD" messages from everyone else, take a slow breath and let this be a real reminder of how valued you truly are.</p>
+
+    <p>What makes our friendship even more special to me is the fact that we literally live in the exact same barangay, yet almost our entire bond has been built through text messages. We have met in person before and we live in the same community, yet somehow our phones became our main hangout spot. Most people living in the same neighborhood would probably just see each other around and leave things at surface-level small talk, never really getting past "hey, how are you." With you, though, it turned into something way deeper, even without us constantly hanging out or ever needing to hop on voice calls. There is something kind of cool about knowing you are right here in the same community while we type paragraphs back and forth from our own houses. It gives our friendship this grounded, familiar feeling—like you are never far away, even when we are both busy in our own worlds. You do not need to be sitting right next to someone every single afternoon for them to become one of the closest people in your life. In fact, the way we connected proves that real closeness has nothing to do with how often you meet up and everything to do with how genuinely you show up for each other. Every time a notification from you pops up on my screen, it carries that comforting reminder that one of my favorite people is literally right down the road. Honestly, living in the same barangay and building a friendship like this purely through texting is one of my favorite things about our dynamic.</p>
+
+    <p>When I look back at how our chat history has grown over time, it honestly amazes me how strong a bond can get through nothing more than words typed on a screen. We have never needed voice notes, phone calls, or big group hangouts to understand each other's vibe completely. There is something uniquely honest about texting when it is just you, your phone, and someone you genuinely trust sitting on the other end. Without the pressure of talking out loud or worrying about how you sound in the moment, we always get straight to what actually matters. Whether we are trading random jokes or talking about something heavy sitting on our chests, our messages always feel effortless and real. You have this rare talent for putting warmth, tone, and personality into plain text so well that I can practically hear your exact reaction as I read your replies. It never feels dry, forced, or one-sided, which is something I cannot say about most conversations people have online these days. We have built an entire world of inside jokes, shared stories, and real trust line by line, message by message. That kind of consistency over text takes genuine care and attention, and I notice it every time we talk. Our chat thread is easily one of the best parts of my phone, and I am grateful that we kept that connection alive.</p>
+
+    <p>One of the things I appreciate most about you is that you are literally the first person I want to message whenever something good happens in my life. Whether it is a small win that nobody else would care about or something huge I have been stressing over for weeks, my immediate instinct is always to tell Keeshia first. Good news never feels completely official to me until I have typed it out to you and seen your reaction pop up on my screen. You have this amazing ability to be genuinely happy for the people you care about, without a single trace of jealousy, weirdness, or half-hearted energy. Whenever I share a victory with you, you match my excitement right away and celebrate it as if it were your own win too. Having a friend who cheers for you like that makes every good moment feel twice as meaningful and motivates me to keep pushing forward. You never make me feel like I am bragging, oversharing, or talking too much when I am hyped about something, and that freedom is priceless. In a world where people constantly compare themselves to each other or stay quiet when someone else succeeds, your support stands out a mile away. You always remind me to actually enjoy the bright spots instead of rushing straight into the next worry or responsibility. Knowing I have someone right here in my corner who genuinely wants to see me win is one of the greatest gifts I could ever ask for.</p>
+
+    <p>On the exact flip side of that, you are also the very first person I turn to when things go wrong and I feel like I am carrying way too much weight on my own. Whenever a problem hits or stress starts piling up higher than I can handle, opening our chat is like finally setting down a heavy bag after walking uphill all day. You never make me feel weak, dramatic, or annoying for venting about whatever is messing with my head at the moment. Instead, you meet me right where I am with patience, calm perspective, and the exact right words to help me breathe again. Sometimes you give solid, practical advice that helps me see a clear way out of a mess, and other times you just let me rant until the frustration finally runs out of steam. Either way, I always finish our conversations feeling clearer, steadier, and much less alone than when I started typing. It takes a very special kind of person to hold space for someone else's problems while still dealing with your own life and daily stress. You have talked me through moments when my mind was completely spinning, and you did it without ever making me feel like a burden. That kind of emotional generosity is something I will remember for the rest of my life, no matter where the future takes us. Thank you for being my safe place to fall back on whenever life decides to throw a curveball my way.</p>
+
+    <p>And then there are those late-night conversations that somehow turn into the most memorable, meaningful parts of our friendship. There is something completely different about talking when the rest of the barangay has finally gone quiet and everyone else is already fast asleep. Late at night, all the daytime noise and distractions fade away, and our chats naturally drift from random memes to deep thoughts about life, stress, dreams, and everything in between. Those are the hours when we end up being the most honest with each other, saying things we would probably never bring up in the middle of a busy afternoon. I love how effortlessly we can bounce from laughing at something completely stupid to having a serious heart-to-heart within just three messages. Time always seems to move differently during those late-night talks, where suddenly it is way past when we meant to sleep, yet neither of us wants to be the first to say goodnight. Even on nights when I am exhausted or overthinking everything under the sun, just trading a few messages with you brings an instant sense of calm. You make the quiet hours feel a whole lot warmer and less lonely simply by being awake on the other side of the screen. Those late-night chats have quietly become some of my favorite memories, and they are a huge reason why I feel so close to you. I would trade a hundred surface-level hangouts any day for the kind of real talk we have had past midnight.</p>
+
+    <p>What makes you truly stand out as a person is the kindness and authenticity you carry into every single interaction. You never put on a fake persona to impress people, and you never try to act like someone you are not just to fit into a crowd. When you say something, it comes straight from the heart, and anyone paying even a little attention can immediately tell how genuine you are. You treat people with real respect and empathy, paying close attention to the small details that most folks completely overlook. I have noticed how carefully you remember things I mentioned days or even weeks ago, bringing them back up later just to check on how everything turned out. That level of thoughtfulness proves that you do not just read messages for the sake of replying; you actually care about the person sending them. You carry a quiet strength that inspires me way more than you probably realize, especially in the way you handle tough situations without losing your gentle heart. Even when you are tired or having a rough day of your own, you still manage to show up with grace, patience, and warmth. Being connected to your energy, even through a phone screen, naturally makes me want to be a more thoughtful and dependable friend myself. You are genuinely one of the realest people I have ever met, and the world needs way more people with a heart like yours.</p>
+
+    <p>I also want to take a moment to appreciate your sense of humor and the effortless fun you bring into our chats whenever we talk. Not every conversation between us has to be deep or heavy, and honestly, the chaotic, lighthearted moments are just as important to me. You have a talent for catching the funniest details in everyday life and turning them into jokes that actually make me laugh out loud. There have been plenty of times when I was sitting alone in my room staring at my phone, grinning like an idiot because of something ridiculous you just texted. Humor is one of the best ways two people can stay grounded through stressful weeks, and you always know how to lighten the mood without forcing it. Even when things feel overwhelming, you can drop one sharp comment that breaks the tension completely and reminds me not to take everything so seriously. I love that we have our own natural rhythm of banter where we can tease each other, send dumb reactions, and immediately get what the other person means. Friendship should feel easy and fun at its core, and talking to you never once feels like a chore or an obligation. It feels like catching up with someone who completely understands my wavelength from the very first word. Thank you for bringing so much laughter and light into my life without even trying.</p>
+
+    <p>Another thing I really admire about you is how grounded and real you stay no matter what is going on around you. Living in the same community, we both see how easy it is for people to get caught up in gossip, drama, or unnecessary competition. Yet you always manage to stay above all that noise, focusing on what actually matters and keeping your peace intact. You never try to tear other people down to make yourself look better, and you always give people fair grace before jumping to conclusions. That kind of maturity is rare, especially when everyone around us is still figuring out who they are and how to handle life. Whenever I talk to you about a messy situation, your perspective always helps me step back and see things clearly without letting anger take over. You have a calming presence that brings balance whenever things around me start feeling chaotic or out of control. Knowing someone like you exists right here in our neighborhood honestly makes the whole place feel a little bit brighter. You set a quiet example of what it means to be a good, loyal, and self-respecting person in everything you do. That is a quality I deeply respect, and it is one of the biggest reasons I value your friendship so much.</p>
+
+    <p>I think about how rare it is to find a friendship that has zero awkwardness, zero pressure, and complete mutual understanding. With some people, if you do not talk for a day or two, things suddenly feel stiff or weird when you finally message again. With you, we do not even have to talk every single day—we can be busy doing our own things, and the second one of us texts, it picks right back up like no time passed at all. There are never any guilt trips about reply speeds or fake expectations about how often we need to message. We just show up as ourselves—tired, stressed, excited, bored, or chaotic—and accept each other exactly as we are in that moment. That kind of low-pressure, high-trust dynamic is what makes a friendship actually last through different seasons of life. You never make me feel like I have to filter my thoughts or carefully edit every sentence before hitting send. Being able to just drop an unfiltered thought into our chat and know you will understand the context immediately is such a relief. True comfort with another person is hard to build, yet with you it happened naturally without either of us having to force it. Having that kind of safe, effortless space in my life is something I will never take for granted.</p>
+
+    <p>Every time I look at the person you are becoming, I feel genuinely proud to call you my friend. Over the time I have known you, I have watched you handle responsibilities, navigate tough days, and keep moving forward even when things were not easy. You do not always broadcast your struggles to everyone, which means most people have no idea how much effort you put into simply holding things together. I see that quiet resilience in you, and I want you to know that your hard work and patience do not go unnoticed. You have grown stronger, wiser, and more self-aware with every challenge that has come your way. Even on the days when you feel like you are just barely getting by, you are still showing up and doing your best, and that counts for so much. You have a way of turning difficult lessons into kindness rather than bitterness, which is one of the hardest things a person can do. Watching you grow into such a strong, compassionate person makes me so grateful that our paths crossed when they did. You deserve every bit of recognition for the strength you carry quietly every single day. Never forget how far you have already come just to be standing where you are today.</p>
+
+    <p>As you celebrate your birthday today, I really want you to look at yourself with the exact same kindness and pride that I see when I look at you. Sometimes we are all way too hard on ourselves, zooming in on every tiny flaw or unfinished goal while ignoring everything we have already accomplished. If you ever catch yourself doubting your worth or feeling like you are falling behind in life, please stop and remind yourself of who you really are. You are stronger, smarter, and way more capable than you give yourself credit for on your toughest days. Every single hurdle you have cleared up until now has shaped you into someone with real depth, empathy, and character. You do not need to have every single piece of your future figured out right this second to be worthy of love, celebration, and peace. Right now, exactly as you are today, you are already someone who makes a massive positive difference in the lives of the people lucky enough to know you. I hope today gives you a real pause from all your responsibilities so you can just breathe, smile, and feel celebrated. Let the people who care about you remind you how much you matter, because you truly deserve to feel cherished today. Be gentle with yourself today and every day after, because you have earned every ounce of good energy coming your way.</p>
+
+    <p>When I think about the simple things that make life good, having a friend like you sits right near the very top of that list. People often chase big, flashy things thinking that is what makes them happy, when really it is the quiet, genuine connections that carry us through. Knowing that I can open my phone whenever something comes up and share a laugh or a deep thought with you makes ordinary days feel special. Even though we just text and keep to our own routines, the impact you have on my mood and mindset is completely real. You have helped me through stressful school weeks, boring afternoons, and nights when my brain simply refused to shut off. Looking back, I cannot even imagine what this past year would have looked like without our conversations keeping things balanced. You have become such a natural, steady part of my life that things would genuinely feel incomplete without our chats. Gratitude is a word people throw around lightly, but when I say I am grateful for you, I mean it from the bottom of my heart. Thank you for letting me into your world and for being such a constant, reliable presence in mine.</p>
+
+    <p>I also want to thank you for trusting me enough to share your own thoughts, stories, and pieces of your life with me. Trust is not something you hand out easily, and knowing that you feel comfortable opening up to me over text means more to me than words can say. Whenever you share what is on your mind, whether it is something funny that happened at home or something stressing you out, I take that trust seriously. It means a lot to me that we have built a two-way street where both of us can be honest without worrying about judgment. I love learning how your mind works, what makes you laugh, what frustrates you, and what kind of dreams you quietly hold onto. Every conversation with you teaches me something new and makes me appreciate the kind of person you are even more. Friendship is built on mutual trust, and the fact that we can be completely real with each other is something I protect and value deeply. Thank you for never shutting me out and for always letting me be someone you can talk to freely. That trust is one of the best parts of our friendship, and I promise I will never take it lightly.</p>
+
+    <p>Looking ahead at this brand-new year of your life, my biggest wish for you is that all the kindness you put out into the world comes rushing right back to you. You spend so much time being understanding, patient, and supportive toward everyone around you, and it is time life poured that same energy back into your cup. I hope this year brings you moments of pure, unfiltered happiness that catch you completely off guard on ordinary afternoons. I pray that whatever heavy thoughts you have been carrying quietly in your heart finally start to feel lighter and easier to manage. May you find genuine peace in your mind, fresh strength on tired mornings, and real excitement for the days ahead of you. I hope every goal you quietly set for yourself this year starts moving forward, giving you plenty of reasons to feel proud of your own effort. Whenever things feel confusing or uncertain, I hope clear answers and steady guidance show up right when you need them most. You deserve a year filled with good health, calm nights, genuine laughs, and zero unnecessary stress. Let this new age be the chapter where good things finally start lining up in your favor.</p>
+
+    <p>I also hope that in this new year, you surround yourself only with people who match your loyalty and respect your boundaries. You have a heart that gives easily, and you deserve friends and people around you who appreciate that instead of taking advantage of it. Never shrink yourself or hide your true personality just to make other people feel comfortable around you. Keep being unapologetically yourself—funny, thoughtful, honest, and strong—because the right people will always love you for exactly who you are. Whenever you feel tired from always being the strong one for everyone else, I hope you give yourself full permission to rest without feeling guilty. Taking care of your own peace and happiness is never selfish, and you deserve to put yourself first whenever you need to recharge. Protect your energy, trust your instincts, and never settle for anything less than the same warmth and respect you give out to others. You are worth so much more than half-hearted effort from anyone in your life. Keep shining in your own quiet, authentic way, because that is what makes you so special in the first place.</p>
+
+    <p>Even though our friendship happens mostly through text messages, please never forget that we share the same barangay and you are never truly on your own. There is something comforting about knowing that if things ever got really tough, you are not some stranger living across the ocean—you are right here in the same community. Whether we ever cross paths outside or just keep catching up in our chat box, that closeness is always there. You have a real-life friend right down the road who genuinely cares about how you are doing and wants to see you safe and happy. Sometimes life tries to trick us into feeling isolated, especially late at night when everything gets quiet, so I want you to hold onto that reminder. You are seen, you are valued, and you have people right near you who truly care about your well-being. Never let a bad day convince you that you have to carry everything by yourself when I am literally just one message away. Having each other's backs from our own corners of the barangay is honestly one of the coolest things about our friendship.</p>
+
+    <p>That brings me to the most important promise I want to make to you today so you never have to doubt it for even a second: I am always here for you. No matter what time of day or night it is, no matter how small, random, or massive a problem might seem, my inbox is always open for you. If you ever need someone to listen while you vent for twenty paragraphs straight, I will read every single word without complaining. If you need someone to distract you when your brain is overthinking, or someone to hype you up before something nerve-wracking, all you have to do is text me. You never have to wait until you feel "okay" to message me, and you never have to apologize for needing support or taking up space. Friendship works both ways, and after everything you have done for me just by being in my life, standing by your side is the easiest promise I will ever make. Even when life gets busy and days pass between our chats, nothing ever changes the fact that I have your back unconditionally. Whenever you need a friend, you already know exactly where to find me.</p>
+
+    <p>Before I finish writing this, I just want to say how genuinely lucky I feel that out of all the people in our barangay and online, I got to become close friends with you. Some friendships happen by pure chance, yet they end up becoming the exact thing you needed to get through life a little easier. You have brought so much warmth, humor, perspective, and comfort into my life simply by being the person you are. Every single message, every late-night talk, and every shared laugh has added up to a friendship I would never trade for anything. I love you so much, Keeshia—completely platonically, of course, lol—as one of the best, realest friends I could ever ask for in this lifetime. Thank you for always being so easy to talk to, thank you for trusting me with your thoughts, and thank you for making my life a whole lot brighter just by existing. No matter what changes as we get older and move into new stages of life, I will always be rooting for you from the sidelines. You hold a permanent spot as one of my favorite people, and nothing is ever going to change that.</p>
+
+    <p>So today, put your worries on pause, enjoy your favorite food, laugh as much as you possibly can, and let yourself feel genuinely celebrated. You made it through another whole year, and you came out of it stronger, kinder, and more amazing than ever before. Take in all the love and good wishes coming your way today, because you have earned every single bit of it just by being you. Whenever you finish reading this giant wall of text, just know that I am wishing you the happiest, warmest, most unforgettable birthday imaginable. Happy Birthday again, Keeshia—thank you for being my friend, my late-night chat buddy, and one of the best parts of my life!</p>
+    
+    <div class="scroll-hint">Scroll up to read again ↑</div>
+  </div>
+</div>
+
+<script>
+// --- AUDIO SYNTH ---
+let audioCtx, masterGain, musicGain;
+let musicStarted = false;
+
+function initAudio() {
+  if (audioCtx) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return;
+  }
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) return;
+  audioCtx = new AudioContext();
+  const buffer = audioCtx.createBuffer(1, 1, 22050);
+  const source = audioCtx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(audioCtx.destination);
+  source.start(0);
+  
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.4;
+  masterGain.connect(audioCtx.destination);
+
+  musicGain = audioCtx.createGain();
+  musicGain.gain.value = 0.1; 
+  musicGain.connect(masterGain);
+  
+  if (!musicStarted) {
+    musicStarted = true;
+    playAmbientMusic();
+  }
+}
+
+function playTone(freq, duration = 0.35, type = 'sine', volume = 0.25) {
+  initAudio();
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.exponentialRampToValueAtTime(volume, now + 0.03);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  osc.connect(gain);
+  gain.connect(masterGain);
+  osc.start(now);
+  osc.stop(now + duration + 0.05);
+}
+
+function playSuccessSound() {
+  [523.25, 659.25, 783.99, 1046.50].forEach((f, idx) => {
+    setTimeout(() => playTone(f, 0.45, 'sine', 0.22), idx * 90);
+  });
+}
+
+function playAmbientMusic() {
+  if(!audioCtx) return;
+  const chords = [
+    [130.81, 196.00, 261.63, 329.63], 
+    [110.00, 164.81, 220.00, 261.63], 
+    [87.31, 130.81, 174.61, 261.63],  
+    [98.00, 146.83, 196.00, 293.66]   
+  ];
+  let chordIndex = 0;
+
+  function playChord() {
+    if(!audioCtx || currentStage > totalStages) return;
+    const now = audioCtx.currentTime;
+    const chord = chords[chordIndex];
+    chord.forEach(freq => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = Math.random() > 0.5 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.18, now + 1.5);
+      gain.gain.linearRampToValueAtTime(0.0001, now + 4.8);
+      osc.connect(gain);
+      gain.connect(musicGain);
+      osc.start(now);
+      osc.stop(now + 5.0);
+    });
+    chordIndex = (chordIndex + 1) % chords.length;
+    setTimeout(playChord, 4500);
+  }
+  playChord();
+}
+
+function startLetterMusic() {
+  const letterAudio = document.getElementById('letter-audio');
+  if (!letterAudio) return;
+
+  // Fade out ambient synth smoothly so panata.mp3 takes over cleanly
+  if (audioCtx && musicGain) {
+    try {
+      musicGain.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + 1.5);
+    } catch (e) {}
+  }
+
+  letterAudio.volume = 0;
+  const playPromise = letterAudio.play();
+  if (playPromise !== undefined) {
+    playPromise.then(() => {
+      let vol = 0;
+      const fadeIn = setInterval(() => {
+        vol = Math.min(0.85, vol + 0.05);
+        letterAudio.volume = vol;
+        if (vol >= 0.85) clearInterval(fadeIn);
+      }, 120);
+    }).catch(() => {
+      // Fallback: play on first tap inside the letter overlay if browser blocks autoplay
+      document.getElementById('letterOverlay').addEventListener('pointerdown', () => {
+        letterAudio.volume = 0.85;
+        letterAudio.play().catch(() => {});
+      }, { once: true });
+    });
+  }
+}
+
+document.addEventListener('pointerdown', initAudio, { once: true });
+
+// --- STAGE CONTROLLER ---
+let currentStage = 1;
+const totalStages = 10;
+const progressBar = document.getElementById('progress-bar');
+let stageTransitioning = false;
+
+function updateProgress() {
+  const pct = ((currentStage - 1) / totalStages) * 100;
+  progressBar.style.width = pct + '%';
+}
+
+function nextStage() {
+  if (stageTransitioning) return;
+  stageTransitioning = true;
+  playSuccessSound();
+
+  const transOverlay = document.getElementById('stage-transition');
+  const transTitle = document.getElementById('transition-title');
+  const transSub = document.getElementById('transition-sub');
+
+  const isFinal = currentStage >= totalStages;
+  transTitle.textContent = isFinal ? 'All memories unlocked' : `Stage ${currentStage} complete`;
+  transSub.textContent = isFinal ? 'Opening your letter...' : 'Loading next...';
+  transOverlay.classList.add('active');
+
+  setTimeout(() => {
+    const prevEl = document.getElementById('stage-' + currentStage);
+    if (prevEl) prevEl.classList.remove('active');
+    currentStage++;
+    updateProgress();
+
+    if (currentStage > totalStages) {
+      progressBar.style.width = '100%';
+      document.body.style.touchAction = 'auto';
+      startLetterMusic();
+      setTimeout(() => {
+        transOverlay.classList.remove('active');
+        document.getElementById('letterOverlay').classList.add('show');
+        stageTransitioning = false;
+      }, 650);
+      return;
+    }
+
+    const nextEl = document.getElementById('stage-' + currentStage);
+    if (nextEl) {
+      nextEl.classList.add('active');
+      initStage(currentStage);
+    }
+
+    setTimeout(() => {
+      transOverlay.classList.remove('active');
+      stageTransitioning = false;
+    }, 350);
+  }, 1150);
+}
+
+function initStage(stage) {
+  if (stage === 2) setupMemory();
+  if (stage === 3) setupSimon();
+  if (stage === 4) setupUnscramble();
+  if (stage === 5) setupStarfall();
+  if (stage === 6) setupSlider();
+  if (stage === 7) setupOddOneOut();
+  if (stage === 8) setupCharge();
+  if (stage === 9) setupMaze();
+  if (stage === 10) setupBeacon();
+}
+
+// --- STAGE 1: CONSTELLATION ---
+(function setupConstellation() {
+  const area = document.getElementById('constellation-area');
+  const canvas = document.getElementById('connect-canvas');
+  const ctx = canvas.getContext('2d');
+  const nodes = Array.from(area.querySelectorAll('.star-node'));
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = 300 * dpr;
+  canvas.height = 300 * dpr;
+  ctx.scale(dpr, dpr);
+
+  // Explicit star coordinates matching the percentage positions (300x300 arena)
+  const starCoords = [
+    { x: 150, y: 60 },  // top: 20%, left: 50%
+    { x: 60,  y: 150 }, // top: 50%, left: 20%
+    { x: 240, y: 240 }, // top: 80%, left: 80%
+    { x: 90,  y: 240 }, // top: 80%, left: 30%
+    { x: 240, y: 120 }  // top: 40%, left: 80%
+  ];
+
+  let connected = [];
+  let dragging = false;
+  let pointerPos = null;
+  let completed = false;
+
+  function redraw() {
+    ctx.clearRect(0, 0, 300, 300);
+    if (connected.length === 0) return;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#ffd36e';
+    ctx.lineWidth = 4;
+    ctx.shadowColor = '#ff8fb1';
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+
+    connected.forEach((idx, i) => {
+      const pt = starCoords[idx];
+      if (i === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+
+    if (dragging && pointerPos && connected.length < nodes.length) {
+      ctx.lineTo(pointerPos.x, pointerPos.y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function handlePoint(clientX, clientY) {
+    if (completed || currentStage !== 1) return;
+    const rect = area.getBoundingClientRect();
+    const scaleX = 300 / (rect.width || 300);
+    const scaleY = 300 / (rect.height || 300);
+    const x = (clientX - rect.left) * scaleX;
+    const y = (clientY - rect.top) * scaleY;
+    pointerPos = { x, y };
+
+    starCoords.forEach((pt, idx) => {
+      if (!connected.includes(idx)) {
+        const dist = Math.hypot(x - pt.x, y - pt.y);
+        if (dist < 42) {
+          connected.push(idx);
+          nodes[idx].classList.add('connected');
+          playTone(330 + connected.length * 90, 0.3);
+          if (connected.length === nodes.length) {
+            completed = true;
+            dragging = false;
+            redraw();
+            setTimeout(nextStage, 350);
+          }
+        }
+      }
+    });
+    redraw();
+  }
+
+  // Support both Pointer events and native iOS Touch events
+  area.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    handlePoint(e.clientX, e.clientY);
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!dragging || currentStage !== 1) return;
+    handlePoint(e.clientX, e.clientY);
+  });
+  window.addEventListener('pointerup', () => {
+    dragging = false;
+    pointerPos = null;
+    redraw();
+  });
+
+  area.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 0) {
+      e.preventDefault();
+      dragging = true;
+      handlePoint(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: false });
+
+  area.addEventListener('touchmove', (e) => {
+    if (dragging && e.touches.length > 0) {
+      e.preventDefault();
+      handlePoint(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: false });
+
+  area.addEventListener('touchend', () => {
+    dragging = false;
+    pointerPos = null;
+    redraw();
+  });
+})();
+
+// --- STAGE 2: MEMORY ---
+function setupMemory() {
+  const grid = document.getElementById('memory-grid');
+  grid.innerHTML = '';
+  const symbols = ['✦', '☾', '☀', '✦', '☾', '☀'].sort(() => Math.random() - 0.5);
+  let flipped = [];
+  let matched = 0;
+  let lock = false;
+
+  symbols.forEach((sym) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<div class="card-inner"><div class="card-back">✧</div><div class="card-front">${sym}</div></div>`;
+    card.addEventListener('click', () => {
+      if (lock || card.classList.contains('flipped')) return;
+      playTone(440, 0.2);
+      card.classList.add('flipped');
+      flipped.push({ card, sym });
+
+      if (flipped.length === 2) {
+        lock = true;
+        if (flipped[0].sym === flipped[1].sym) {
+          matched += 2;
+          playTone(660, 0.3);
+          flipped[0].card.classList.add('matched');
+          flipped[1].card.classList.add('matched');
+          flipped = [];
+          lock = false;
+          if (matched === symbols.length) setTimeout(nextStage, 500);
+        } else {
+          setTimeout(() => {
+            flipped[0].card.classList.remove('flipped');
+            flipped[1].card.classList.remove('flipped');
+            flipped = [];
+            lock = false;
+          }, 650);
+        }
+      }
+    });
+    grid.appendChild(card);
+  });
+}
+
+// --- STAGE 3: SIMON SAYS ---
+function setupSimon() {
+  const btns = Array.from(document.querySelectorAll('.simon-btn'));
+  const statusEl = document.getElementById('simon-status');
+  const freqs = [329.63, 392.00, 493.88, 587.33];
+  const sequence = [0, 2, 1, 3];
+  let userStep = 0;
+  let playingSeq = true;
+
+  function flashBtn(id) {
+    const btn = btns[id];
+    btn.classList.add('lit');
+    playTone(freqs[id], 0.32, 'triangle');
+    setTimeout(() => btn.classList.remove('lit'), 320);
+  }
+
+  function playSequence() {
+    if (currentStage !== 3) return;
+    playingSeq = true;
+    userStep = 0;
+    statusEl.textContent = 'Watch carefully...';
+    sequence.forEach((id, i) => {
+      setTimeout(() => {
+        if (currentStage !== 3) return;
+        flashBtn(id);
+        if (i === sequence.length - 1) {
+          setTimeout(() => {
+            playingSeq = false;
+            statusEl.textContent = 'Your turn!';
+          }, 420);
+        }
+      }, 500 + i * 550);
+    });
+  }
+
+  btns.forEach((btn) => {
+    btn.onclick = () => {
+      if (playingSeq) return;
+      const id = Number(btn.dataset.id);
+      flashBtn(id);
+      if (id === sequence[userStep]) {
+        userStep++;
+        if (userStep === sequence.length) {
+          playingSeq = true;
+          statusEl.textContent = 'Perfect!';
+          setTimeout(nextStage, 450);
+        }
+      } else {
+        playingSeq = true;
+        statusEl.textContent = 'Oops, watch again...';
+        playTone(150, 0.4, 'sawtooth');
+        setTimeout(playSequence, 750);
+      }
+    };
+  });
+
+  playSequence();
+}
+
+// --- STAGE 4: UNSCRAMBLE (SAFE) ---
+function setupUnscramble() {
+  const word = ['S', 'A', 'F', 'E'];
+  const scrambled = ['F', 'S', 'E', 'A'];
+  const inputBox = document.getElementById('input-box');
+  const slots = Array.from(inputBox.querySelectorAll('.input-slot'));
+  const container = document.getElementById('scramble-letters');
+  container.innerHTML = '';
+  slots.forEach(s => { s.textContent = ''; });
+
+  let currentLetters = [];
+  const btnEls = [];
+
+  function renderSlots() {
+    slots.forEach((s, i) => {
+      s.textContent = currentLetters[i] ? currentLetters[i].char : '';
+    });
+  }
+
+  // Allow tapping a filled slot to remove that letter cleanly
+  slots.forEach((slot, slotIdx) => {
+    slot.onclick = () => {
+      if (!currentLetters[slotIdx]) return;
+      const removed = currentLetters.splice(slotIdx, 1)[0];
+      btnEls[removed.idx].classList.remove('used');
+      playTone(300, 0.15);
+      renderSlots();
+    };
+  });
+
+  scrambled.forEach((char, idx) => {
+    const btn = document.createElement('div');
+    btn.className = 'letter-btn';
+    btn.textContent = char;
+    btn.onclick = () => {
+      if (currentLetters.length >= 4 || btn.classList.contains('used')) return;
+      btn.classList.add('used');
+      currentLetters.push({ char, idx });
+      renderSlots();
+      playTone(400 + currentLetters.length * 80, 0.25);
+
+      if (currentLetters.length === 4) {
+        const guess = currentLetters.map(x => x.char).join('');
+        if (guess === word.join('')) {
+          setTimeout(nextStage, 400);
+        } else {
+          playTone(160, 0.35, 'sawtooth');
+          inputBox.classList.add('shake');
+          setTimeout(() => {
+            inputBox.classList.remove('shake');
+            currentLetters = [];
+            renderSlots();
+            btnEls.forEach(b => b.classList.remove('used'));
+          }, 500);
+        }
+      }
+    };
+    btnEls.push(btn);
+    container.appendChild(btn);
+  });
+}
+
+// --- STAGE 5: STARFALL ---
+function setupStarfall() {
+  const area = document.getElementById('starfall-area');
+  const countEl = document.getElementById('star-count');
+  area.innerHTML = '';
+  let caught = 0;
+  countEl.textContent = '0';
+
+  function spawnStar() {
+    if (currentStage !== 5 || caught >= 5) return;
+    const star = document.createElement('div');
+    star.className = 'falling-star';
+    const maxX = Math.max(20, area.clientWidth - 56);
+    const startX = 10 + Math.random() * maxX;
+    star.style.left = startX + 'px';
+    star.style.top = '0px';
+    area.appendChild(star);
+
+    let y = -46;
+    const speed = 150 + Math.random() * 80; // px per second
+    let lastTime = performance.now();
+    let active = true;
+
+    function step(now) {
+      if (!active || currentStage !== 5) {
+        star.remove();
+        return;
+      }
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+      y += speed * dt;
+      star.style.transform = `translate3d(0, ${y}px, 0)`;
+
+      if (y > area.clientHeight + 20) {
+        active = false;
+        star.remove();
+        return;
+      }
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+
+    star.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      if (!active || caught >= 5) return;
+      active = false;
+
+      // Visual burst feedback
+      const burst = document.createElement('div');
+      burst.className = 'star-burst';
+      burst.style.left = startX + 'px';
+      burst.style.top = Math.max(0, y) + 'px';
+      area.appendChild(burst);
+      setTimeout(() => burst.remove(), 450);
+
+      star.remove();
+      caught++;
+      countEl.textContent = caught;
+      playTone(500 + caught * 90, 0.25);
+      if (caught >= 5) {
+        clearInterval(spawner);
+        setTimeout(nextStage, 350);
+      }
+    });
+  }
+
+  spawnStar();
+  const spawner = setInterval(() => {
+    if (currentStage !== 5 || caught >= 5) {
+      clearInterval(spawner);
+      return;
+    }
+    spawnStar();
+  }, 600);
+}
+
+// --- STAGE 6: SLIDER ---
+function setupSlider() {
+  const container = document.getElementById('slider-container');
+  const handle = document.getElementById('slider-handle');
+  const fill = document.getElementById('slider-fill');
+  let dragging = false;
+  let done = false;
+
+  function updateSlider(clientX) {
+    if (done) return;
+    const rect = container.getBoundingClientRect();
+    let pct = ((clientX - rect.left) / rect.width) * 100;
+    pct = Math.max(0, Math.min(100, pct));
+    handle.style.left = pct + '%';
+    fill.style.width = pct + '%';
+
+    if (pct >= 66 && pct <= 78) {
+      done = true;
+      dragging = false;
+      handle.style.left = '72%';
+      fill.style.width = '72%';
+      setTimeout(nextStage, 300);
+    }
+  }
+
+  handle.addEventListener('pointerdown', () => { dragging = true; });
+  container.addEventListener('pointerdown', (e) => { dragging = true; updateSlider(e.clientX); });
+  window.addEventListener('pointermove', (e) => {
+    if (dragging && currentStage === 6) updateSlider(e.clientX);
+  });
+  window.addEventListener('pointerup', () => { dragging = false; });
+}
+
+// --- STAGE 7: ODD ONE OUT ---
+function setupOddOneOut() {
+  const grid = document.getElementById('odd-grid');
+  grid.innerHTML = '';
+  const total = 20;
+  const oddIndex = Math.floor(Math.random() * total);
+
+  for (let i = 0; i < total; i++) {
+    const item = document.createElement('div');
+    item.className = 'odd-item' + (i === oddIndex ? ' dim' : '');
+    item.onclick = () => {
+      if (i === oddIndex) {
+        nextStage();
+      } else {
+        playTone(180, 0.25, 'sawtooth');
+      }
+    };
+    grid.appendChild(item);
+  }
+}
+
+// --- STAGE 8: CHARGE ---
+function setupCharge() {
+  const btn = document.getElementById('charge-btn');
+  const fill = document.getElementById('charge-fill');
+  const textEl = document.getElementById('charge-text');
+  let charge = 0;
+  let holding = false;
+  let done = false;
+  let lastTime = performance.now();
+
+  function tick(now) {
+    if (currentStage !== 8 || done) return;
+    const dt = (now - lastTime) / 1000;
+    lastTime = now;
+
+    if (holding) {
+      charge = Math.min(100, charge + 62 * dt);
+      btn.classList.add('holding');
+      textEl.textContent = Math.round(charge) + '%';
+    } else {
+      charge = Math.max(0, charge - 45 * dt);
+      btn.classList.remove('holding');
+      textEl.textContent = charge > 2 ? Math.round(charge) + '%' : 'HOLD';
+    }
+    fill.style.height = charge + '%';
+
+    if (charge >= 100) {
+      done = true;
+      textEl.textContent = '100%';
+      setTimeout(nextStage, 250);
+      return;
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  btn.addEventListener('pointerdown', () => {
+    holding = true;
+    playTone(320, 0.2);
+  });
+  window.addEventListener('pointerup', () => { holding = false; });
+  window.addEventListener('pointercancel', () => { holding = false; });
+}
+
+// --- STAGE 9: MAZE ---
+function setupMaze() {
+  const grid = document.getElementById('maze-grid');
+  grid.innerHTML = '';
+  // Safe path: 0 -> 1 -> 4 -> 7 -> 8
+  const safePath = [0, 1, 4, 7, 8];
+  let step = 1; // index 0 is already lit as start
+
+  for (let i = 0; i < 9; i++) {
+    const tile = document.createElement('div');
+    tile.className = 'maze-tile';
+    if (i === 0) {
+      tile.classList.add('safe');
+      tile.textContent = '✦';
+    } else if (i === 8) {
+      tile.classList.add('goal');
+      tile.textContent = '♥';
+    }
+
+    tile.onclick = () => {
+      if (i === safePath[step]) {
+        tile.classList.add('safe');
+        tile.textContent = i === 8 ? '♥' : '✦';
+        playTone(360 + step * 70, 0.25);
+        step++;
+        if (step === safePath.length) {
+          setTimeout(nextStage, 350);
+        }
+      } else if (!safePath.slice(0, step).includes(i)) {
+        tile.classList.add('dead');
+        playTone(150, 0.35, 'sawtooth');
+        setTimeout(() => {
+          step = 1;
+          Array.from(grid.children).forEach((t, idx) => {
+            t.className = 'maze-tile' + (idx === 0 ? ' safe' : (idx === 8 ? ' goal' : ''));
+            t.textContent = idx === 0 ? '✦' : (idx === 8 ? '♥' : '');
+          });
+        }, 420);
+      }
+    };
+    grid.appendChild(tile);
+  }
+}
+
+// --- STAGE 10: BEACON ---
+function setupBeacon() {
+  const area = document.getElementById('beacon-area');
+  const player = document.getElementById('beacon-player');
+  const enemy1 = document.getElementById('enemy-1');
+  const enemy2 = document.getElementById('enemy-2');
+
+  let px = 42, py = 140;
+  let dragging = false;
+  let done = false;
+  let angle = 0;
+  let lastTime = performance.now();
+
+  function setPlayerPos(x, y) {
+    // Keep player inside the 280px circular arena
+    const dx = x - 140;
+    const dy = y - 140;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 124) {
+      x = 140 + (dx / dist) * 124;
+      y = 140 + (dy / dist) * 124;
+    }
+    px = x;
+    py = y;
+    player.style.left = px + 'px';
+    player.style.top = py + 'px';
+  }
+  setPlayerPos(px, py);
+
+  function loop(now) {
+    if (currentStage !== 10 || done) return;
+    const dt = (now - lastTime) / 1000;
+    lastTime = now;
+
+    angle += 2.3 * dt;
+    const e1x = 140 + Math.cos(angle) * 62;
+    const e1y = 140 + Math.sin(angle) * 62;
+    const e2x = 140 + Math.cos(angle + Math.PI) * 62;
+    const e2y = 140 + Math.sin(angle + Math.PI) * 62;
+
+    enemy1.style.left = e1x + 'px';
+    enemy1.style.top = e1y + 'px';
+    enemy2.style.left = e2x + 'px';
+    enemy2.style.top = e2y + 'px';
+
+    if (Math.hypot(px - e1x, py - e1y) < 25 || Math.hypot(px - e2x, py - e2y) < 25) {
+      playTone(140, 0.3, 'sawtooth');
+      dragging = false;
+      setPlayerPos(42, 140);
+    }
+
+    if (Math.hypot(px - 140, py - 140) < 26) {
+      done = true;
+      dragging = false;
+      setPlayerPos(140, 140);
+      setTimeout(nextStage, 350);
+      return;
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  area.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    const rect = area.getBoundingClientRect();
+    setPlayerPos(e.clientX - rect.left, e.clientY - rect.top);
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!dragging || currentStage !== 10 || done) return;
+    const rect = area.getBoundingClientRect();
+    setPlayerPos(e.clientX - rect.left, e.clientY - rect.top);
+  });
+  window.addEventListener('pointerup', () => { dragging = false; });
+}
+
+updateProgress();
+</script>
+</body>
+</html>
